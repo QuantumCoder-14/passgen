@@ -60,3 +60,9 @@ uniqueness across 200 draws, entropy monotonicity, and the error paths.
 ## Licence
 
 MIT with Commons Clause. Copyright (c) 2026 Siddhant Neekhra. See [LICENSE.md](LICENSE.md).
+
+## What changed in 1.1
+
+**`--pin N`** prints N-digit numeric PINs, first digit never zero. **`--entropy`** shows the
+bits behind each value, so you can see the difference between a 6-digit PIN and a 20-character
+password.

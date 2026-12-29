@@ -93,6 +93,14 @@ def passphrase(words=5, separator="-", capitalise=True):
     return separator.join(chosen)
 
 
+def pin(length=6):
+    """A numeric PIN. The first digit is never zero, as most forms expect."""
+    if length < 4:
+        raise ValueError("a PIN needs at least 4 digits")
+    first = secrets.choice("123456789")
+    return first + "".join(secrets.choice(DIGITS) for _ in range(length - 1))
+
+
 def uuid4():
     import uuid
     return str(uuid.uuid4())
@@ -143,6 +151,8 @@ def main(argv=None):
     p.add_argument("--words", type=int, default=5, help="words per passphrase (default 5)")
     p.add_argument("--separator", default="-", help="passphrase separator (default -)")
     p.add_argument("--uuid", action="store_true", help="print UUID v4 values instead")
+    p.add_argument("--pin", type=int, metavar="N", help="print N-digit numeric PINs")
+    p.add_argument("--entropy", action="store_true", help="show the entropy of each value")
     p.add_argument("--check", metavar="TEXT", help="estimate the strength of a password")
     p.add_argument("--version", action="version", version=f"{APP} {VERSION}")
     args = p.parse_args(argv)
@@ -162,6 +172,14 @@ def main(argv=None):
             print(uuid4())
         return 0
 
+    if args.pin:
+        for _ in range(args.count):
+            value = pin(args.pin)
+            print(value + (f"   ({entropy_bits(value, pool_size=10):.0f} bits)" if args.entropy else ""))
+        if args.entropy:
+            print(f"\n  {args.pin} digits from the system CSPRNG.")
+        return 0
+
     if args.passphrase:
         for _ in range(args.count):
             print(passphrase(args.words, args.separator))
@@ -169,7 +187,8 @@ def main(argv=None):
         return 0
 
     for _ in range(args.count):
-        print(password(args.length, not args.no_symbols, args.avoid_ambiguous))
+        value = password(args.length, not args.no_symbols, args.avoid_ambiguous)
+        print(value + (f"   ({entropy_bits(value):.0f} bits)" if args.entropy else ""))
     return 0
 
 

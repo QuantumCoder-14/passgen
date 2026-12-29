@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-import sys, unittest, re
+import io
+from contextlib import redirect_stdout
+import sys, unittest, re, io
+from contextlib import redirect_stdout
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import passgen
@@ -69,6 +72,37 @@ class TestEntropy(unittest.TestCase):
     def test_verdict_bands(self):
         self.assertIn("very weak", passgen.verdict(10))
         self.assertEqual(passgen.verdict(90), "very strong")
+
+class TestPin(unittest.TestCase):
+    def test_pin_length(self):
+        for n in (4, 6, 8):
+            self.assertEqual(len(passgen.pin(n)), n)
+
+    def test_pin_is_digits(self):
+        self.assertTrue(passgen.pin(6).isdigit())
+
+    def test_pin_first_digit_not_zero(self):
+        for _ in range(50):
+            self.assertNotEqual(passgen.pin(6)[0], "0")
+
+    def test_pin_too_short(self):
+        with self.assertRaises(ValueError):
+            passgen.pin(3)
+
+    def test_pin_cli_prints_pins(self):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            passgen.main(["--pin", "6", "--count", "3"])
+        lines = [l for l in out.getvalue().splitlines() if l.strip()]
+        self.assertEqual(len(lines), 3)
+        self.assertTrue(all(l.strip().isdigit() for l in lines))
+
+    def test_entropy_flag_adds_bits(self):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            passgen.main(["--length", "16", "--count", "1", "--entropy"])
+        self.assertIn("bits", out.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)
